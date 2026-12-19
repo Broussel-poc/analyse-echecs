@@ -30,8 +30,18 @@ function toResult(code: string): Result {
 }
 
 /** Liste des URL d'archives mensuelles, de la plus ancienne à la plus récente. */
+const BLOCKED = 'Impossible de joindre Chess.com depuis ce navigateur (connexion coupée ou accès bloqué par Chess.com).';
+
+async function get(f: typeof fetch, url: string): Promise<Response> {
+  try {
+    return await f(url);
+  } catch {
+    throw new Error(BLOCKED);
+  }
+}
+
 export async function fetchArchives(username: string, f: typeof fetch = fetch): Promise<string[]> {
-  const r = await f(`${API}/${encodeURIComponent(username.toLowerCase())}/games/archives`);
+  const r = await get(f, `${API}/${encodeURIComponent(username.toLowerCase())}/games/archives`);
   if (r.status === 404) throw new Error('Pseudo introuvable sur Chess.com.');
   if (!r.ok) throw new Error(`Chess.com ne répond pas (code ${r.status}).`);
   const data = (await r.json()) as { archives: string[] };
@@ -40,10 +50,10 @@ export async function fetchArchives(username: string, f: typeof fetch = fetch): 
 
 /** Parties d'un mois, converties du point de vue de l'utilisateur. Seules les parties d'échecs classiques sont gardées. */
 export async function fetchMonth(url: string, username: string, f: typeof fetch = fetch): Promise<GameRecord[]> {
-  let r = await f(url);
+  let r = await get(f, url);
   for (let i = 0; r.status === 429 && i < 3; i++) {
     await new Promise((ok) => setTimeout(ok, 5000 * (i + 1))); // trop de requêtes : on patiente
-    r = await f(url);
+    r = await get(f, url);
   }
   if (r.status === 403 || r.status === 429) throw new Error('Chess.com limite les requêtes pour le moment : réessayez dans quelques minutes.');
   if (!r.ok) throw new Error(`Chess.com ne répond pas (code ${r.status}).`);
