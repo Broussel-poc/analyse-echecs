@@ -28,6 +28,7 @@ Développer la version 1, la mettre en ligne et la faire tester par Bruno sur se
 ## Suivi des retours de test
 | Date | Retour de Bruno | Correction | Statut |
 |------|-----------------|------------|--------|
+| 2026-12-19 | « failed to fetch » à la saisie du pseudo (faute de frappe Brun0Rousel) | Message d'erreur clair en français si Chess.com est injoignable | Corrigé : import OK avec Brun0Roussel |
 
 ## Validation
 - [ ] Version 1 acceptée par Bruno (date : …)
