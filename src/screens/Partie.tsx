@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
 import { replay, frSan, reclassify } from '../lib/analyse';
-import { CLASS_LABEL, formatScore } from '../lib/winchance';
-import { formatDate, TIME_CLASS_FR } from '../lib/stats';
+import { CLASS_LABEL } from '../lib/winchance';
+import { TIME_CLASS_FR } from '../lib/stats';
 import { queue } from '../lib/queue';
 import { Board } from '../components/Board';
 import { Header, Seg, useQueue, useSettings } from '../components/ui';
+import { clocks, clockAt, parseTimeControl, formatClock, formatDuration, endingText, evalWords, cleanExplanation } from '../lib/game';
+import { whiteWinPercent } from '../lib/winchance';
 import type { MoveClass, PlyAnalysis } from '../lib/types';
 
 const KEY_STYLE: Record<MoveClass, React.CSSProperties> = {
@@ -78,32 +80,47 @@ export function Partie({ id, back }: { id: string; back: string }) {
   const rows = [];
   for (let i = 0; i < n; i += 2) rows.push(i);
 
+  const cl = clocks(game.pgn);
+  const tc = parseTimeControl(game.timeControl);
+  const clk = clockAt(cl, idx, tc);
+  const ending = endingText(game, settings?.username ?? '');
+  const evalNow = plies?.length ? (idx === 0 ? plies[0].evalBefore : plies[idx - 1].evalAfter) : undefined;
+  const whitePct = evalNow ? whiteWinPercent(evalNow) : 50;
+  const toMove = idx % 2 === 0 ? 'white' : 'black';
+  const opp = mine === 'white' ? 'black' : 'white';
+  const d = new Date(game.endTime * 1000);
+  const shortDate = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+  const strip = (color: 'white' | 'black', name: string, elo: number) => (
+    <div className="pstrip">
+      <span className={`pdot ${color}`} aria-hidden="true" />
+      <span className="pname">{name} <span className="small">({elo})</span></span>
+      {clk && <span className={`clock ${toMove === color && idx < n ? 'on' : ''}`} aria-label={`Pendule ${color === 'white' ? 'des Blancs' : 'des Noirs'}`}>{formatClock(clk[color])}</span>}
+    </div>
+  );
+
   return (
     <>
-      <Header
-        title={formatDate(game.endTime)}
-        sub={`${game.opening} · ${TIME_CLASS_FR[game.timeClass] ?? game.timeClass}`}
-        back={back}
-        backLabel="Mes parties"
-      />
-      <div className="main">
-        <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <div className="t1">
-              <span className={`res res-${game.result}`} style={{ display: 'inline-flex', marginRight: 8 }}>{game.result}</span>
-              contre {game.oppName} ({game.oppRating})
-            </div>
-            <p className="small">Vous aviez les {mine === 'white' ? 'Blancs' : 'Noirs'} · Elo {game.myRating}</p>
-          </div>
-          {game.myAccuracy !== undefined && (
-            <div className="acc">
-              <b>{Math.round(game.myAccuracy)} / {Math.round(game.oppAccuracy ?? 0)}</b>
-              <span>précision moi / adv.</span>
-            </div>
-          )}
+      <header className="topbar">
+        <a className="back" href={back} aria-label="Retour à la liste">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+        </a>
+        <div className="grow">
+          <span className="t1">{shortDate} · {game.opening}</span>
+          <span className="t2">{TIME_CLASS_FR[game.timeClass] ?? game.timeClass} · {ending}</span>
         </div>
-
-        <Board fen={moves.fens[idx]} lastMove={last ? last.from + last.to : undefined} flipped={mine === 'black'} bestMove={cur && cur.cls !== 'bon' ? cur.bestUci : undefined} />
+        <span className={`res res-${game.result}`}>{game.result}</span>
+      </header>
+      <div className="main partie">
+        {strip(opp, game.oppName, game.oppRating)}
+        <div className="boardrow">
+          <div className={`evalbar ${mine === 'black' ? 'flip' : ''}`} role="img" aria-label={evalNow ? `Avantage : ${idx === n && moves.history[n - 1]?.san.endsWith('#') ? 'échec et mat' : evalWords(evalNow)}` : 'Avantage : pas encore analysé'}>
+            <div className="evw" style={{ height: `${whitePct}%` }} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Board fen={moves.fens[idx]} lastMove={last ? last.from + last.to : undefined} flipped={mine === 'black'} bestMove={cur && cur.cls !== 'bon' ? cur.bestUci : undefined} />
+          </div>
+        </div>
+        {strip(mine, settings?.username || 'Moi', game.myRating)}
 
         <div className="ctrls">
           <button type="button" aria-label="Début" onClick={() => setIdx(0)}><Icon d="M6 6v12M18 6l-8 6 8 6" /></button>
@@ -112,17 +129,23 @@ export function Partie({ id, back }: { id: string; back: string }) {
           <button type="button" aria-label="Fin" onClick={() => setIdx(n)}><Icon d="M18 6v12M6 6l8 6-8 6" /></button>
         </div>
 
-        <div className="card" aria-live="polite">
+        <div className="card comment" aria-live="polite">
           {idx === 0 && <p className="small" style={{ fontSize: 14 }}>Position de départ. Avancez coup par coup ou touchez un moment clé.</p>}
-          {idx > 0 && !cur && <p className="t1">{moveLabel(idx, moves.history[idx - 1].san)}</p>}
+          {idx > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span className="t1">{moveLabel(idx, moves.history[idx - 1].san)}</span>
+              {cur && <span className={`chip c-${cur.cls}`}>{CLASS_LABEL[cur.cls]}</span>}
+              <span className="small">{moves.history[idx - 1].color === (mine === 'white' ? 'w' : 'b') ? 'votre coup' : 'coup adverse'}{clk?.spent != null ? ` · joué en ${formatDuration(clk.spent)}` : ''}</span>
+            </div>
+          )}
           {cur && (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span className="t1">{moveLabel(cur.ply, cur.san)}</span>
-                <span className={`chip c-${cur.cls}`}>{CLASS_LABEL[cur.cls]}</span>
-                <span className="small">{cur.mover === mine ? 'votre coup' : 'coup adverse'} · éval. {formatScore(cur.evalAfter)}</span>
-              </div>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45 }}>{cur.explanation}</p>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45 }}>{cleanExplanation(cur.explanation)}</p>
+              {cur.cls !== 'bon' ? (
+                <p className="small" style={{ fontSize: 13 }}>Position : {evalWords(cur.evalBefore)} → {evalWords(cur.evalAfter)}</p>
+              ) : (
+                <p className="small" style={{ fontSize: 13 }}>Position : {cur.san.endsWith('#') ? 'échec et mat' : evalWords(cur.evalAfter)}</p>
+              )}
               {cur.cls !== 'bon' && cur.bestSan && <p style={{ margin: 0, fontSize: 14 }}>Meilleur coup : <b>{frSan(cur.bestSan)}</b> (encadré sur l’échiquier)</p>}
             </>
           )}
@@ -131,11 +154,13 @@ export function Partie({ id, back }: { id: string; back: string }) {
               {analysing ? `Analyse de cette partie en cours… ${q.plyTotal ? Math.round((100 * q.plyDone) / q.plyTotal) : 0} %` : 'Pas encore analysée : l’analyse va démarrer.'}
             </p>
           )}
+          {idx === n && <p className="ending">Fin de partie : {ending}</p>}
         </div>
 
         {analysis && (
           <div className="card">
             <h2>Moments clés</h2>
+            {game.myAccuracy !== undefined && <p className="small" style={{ fontSize: 13 }}>Précision : vous {Math.round(game.myAccuracy)} · adversaire {Math.round(game.oppAccuracy ?? 0)}</p>}
             <Seg<'moi' | 'adv'> label="Joueur" options={['moi', 'adv']} value={who} onChange={setWho} labels={{ moi: 'Mes coups', adv: 'Adversaire' }} />
             {keyMoments.length === 0 ? (
               <p className="small">Aucune imprécision, erreur ou gaffe.</p>
@@ -148,6 +173,7 @@ export function Partie({ id, back }: { id: string; back: string }) {
                 ))}
               </div>
             )}
+            <p className="small">Évaluation en pions : +1 = environ un pion d’avance pour les Blancs, −1 pour les Noirs.</p>
           </div>
         )}
 
@@ -158,6 +184,7 @@ export function Partie({ id, back }: { id: string; back: string }) {
               <MoveRow key={i} i={i} history={moves.history} plies={plies} idx={idx} setIdx={setIdx} />
             ))}
           </div>
+          <p className="ending">{ending}</p>
           <a className="link-row" href={game.id} target="_blank" rel="noreferrer">Voir sur Chess.com</a>
         </div>
       </div>

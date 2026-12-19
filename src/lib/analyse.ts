@@ -123,29 +123,28 @@ export function buildPly(
 /** Une phrase simple qui dit pourquoi le coup est faible. */
 export function explain(p: PlyAnalysis, replyUci: string): string {
   if (p.cls === 'bon') return p.bestUci && p.uci.slice(0, 4) === p.bestUci.slice(0, 4) ? 'Meilleur coup selon le moteur.' : 'Bon coup.';
-  const chances = ` Chances de gain : ${p.winBefore} % puis ${p.winAfter} %.`;
   const white = p.mover === 'white';
   const mateFor = (s: Score) => (s.mate !== undefined ? (white ? s.mate > 0 : s.mate < 0) : false);
   if (mateFor(p.evalBefore) && !mateFor(p.evalAfter)) {
-    return `Mat manqué : il y avait un mat en ${Math.abs(p.evalBefore.mate as number)} avec ${frSan(p.bestSan)}.` + chances;
+    return `Mat manqué : il y avait un mat en ${Math.abs(p.evalBefore.mate as number)} avec ${frSan(p.bestSan)}.`;
   }
   const after = p.evalAfter;
   if (after.mate !== undefined && !mateFor(after)) {
-    return `Ce coup permet à l\u2019adversaire de mater en ${Math.abs(after.mate)}.` + chances;
+    return `Ce coup permet à l\u2019adversaire de mater en ${Math.abs(after.mate)}.`;
   }
   // Réponse adverse qui gagne du matériel ?
   const reply = uciToMove(new Chess(p.fenAfter), replyUci);
   if (reply?.captured) {
     const moved = p.uci.slice(2, 4) === reply.to;
     const what = pieceName(reply.captured);
-    return (moved ? `La pièce jouée peut être prise : l\u2019adversaire prend ${what} en ${reply.to}.` : `Laisse ${what} en ${reply.to} sans protection suffisante.`) + chances;
+    return (moved ? `La pièce jouée peut être prise : l\u2019adversaire prend ${what} en ${reply.to}.` : `Laisse ${what} en ${reply.to} sans protection suffisante.`);
   }
   // Gain de matériel manqué ?
   const bm = uciToMove(new Chess(p.fenBefore), p.bestUci);
   if (bm?.captured && !p.san.includes('x')) {
-    return `Gain de matériel manqué : ${frSan(bm.san)} prenait ${pieceName(bm.captured)}.` + chances;
+    return `Gain de matériel manqué : ${frSan(bm.san)} prenait ${pieceName(bm.captured)}.`;
   }
-  return `Ce coup fait baisser les chances de gain de ${Math.round(p.drop)} points.` + chances;
+  return 'Ce coup affaiblit la position : le moteur proposait mieux.';
 }
 
 /** Précision des deux joueurs pour une partie analysée. */

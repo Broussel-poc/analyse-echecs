@@ -29,6 +29,7 @@ Développer la version 1, la mettre en ligne et la faire tester par Bruno sur se
 | Date | Retour de Bruno | Correction | Statut |
 |------|-----------------|------------|--------|
 | 2026-12-19 | « failed to fetch » à la saisie du pseudo (faute de frappe Brun0Rousel) | Message d'erreur clair en français si Chess.com est injoignable | Corrigé : import OK avec Brun0Roussel |
+| 2026-12-19 | Écran de la partie : titre trop long et menu du bas encombrants ; « chances de gain » peu clair ; barre d'avantage ; temps de jeu ; fin de partie | Bandeau court (date · ouverture, fin de partie), menu masqué ; évaluation en pions et en mots (« net avantage aux Noirs (−1,7) ») ; barre d'avantage à gauche de l'échiquier ; pendules des 2 joueurs + temps pris par coup ; fin de partie (mat, abandon, au temps, pat, nulle…) | Corrigé, à vérifier par Bruno |
 
 ## Validation
 - [ ] Version 1 acceptée par Bruno (date : …)

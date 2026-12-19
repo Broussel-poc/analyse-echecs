@@ -52,7 +52,7 @@ export function App() {
   return (
     <div className="app">
       {screen}
-      <Nav active={tab} />
+      {route !== 'partie' && <Nav active={tab} />}
     </div>
   );
 }
