@@ -37,8 +37,8 @@ Mettre à jour la colonne Statut à chaque changement.
 - Respecter les limites de l'API Chess.com (requêtes séquentielles, User-Agent générique).
 
 ## Prérequis encore ouverts
-- Relier un compte GitHub (https://claude.ai/connect-github) avant la livraison.
-- Autoriser `api.chess.com` dans le réseau de l'environnement cloud pour tester sur de vraies parties.
+- (fait) Compte GitHub relié, dépôt public, Pages activé le 2026-12-19.
+- (fait) api.chess.com autorisé dans l’environnement cloud.
 
 ## Documents
 - Cadrage : https://claude.ai/artifact/WV2s7F1TakWGUHL8Nbg2dL

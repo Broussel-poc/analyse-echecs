@@ -1,6 +1,6 @@
 # Étape 4 – Livraison et test
 
-**Statut** : en cours. Version 1 développée le 2026-12-19, en attente de mise en ligne et de test par Bruno.
+**Statut** : en cours. Version 1 développée le 2026-12-19, en ligne, en test par Bruno.
 
 ## Objectif
 Développer la version 1, la mettre en ligne et la faire tester par Bruno sur ses vraies parties.
@@ -13,7 +13,8 @@ Développer la version 1, la mettre en ligne et la faire tester par Bruno sur se
 - Recette avec Bruno à partir des critères de validation du cadrage.
 
 ## Réalisé (2026-12-19)
-- Dépôt GitHub : Broussel-poc/analyse-echecs (créé privé ; à passer en public pour GitHub Pages gratuit).
+- Dépôt GitHub : Broussel-poc/analyse-echecs, public depuis le 2026-12-19.
+- Appli en ligne depuis le 2026-12-19 : https://broussel-poc.github.io/analyse-echecs/ (GitHub Pages, source GitHub Actions).
 - Appli : React + TypeScript + Vite + vite-plugin-pwa, chess.js, Dexie, Stockfish.js 19 lite (WASM, un seul fil). Échiquier maison (composant Board) au lieu de Chessground : affichage seul, plus léger.
 - Écrans : Mes parties, revue de partie (Moments clés mes coups / adversaire), Mes ouvertures + parties d'une ouverture, Ma progression (1 sem. / 1 mois / 3 mois / 12 mois), Réglages (pseudo, seuils, temps d'analyse, sauvegarde), accueil.
 - Tests automatiques (vitest) : formule des chances de gain, conversion Chess.com, analyse Stockfish réelle dans Node.
